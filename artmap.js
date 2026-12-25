@@ -241,3 +241,7 @@ window.BD_ARTMAP = {
 "hero:sion": "img/hero_sion.webp",
 "hero:yuki": "img/hero_yuki.webp"
 };
+for(const [id,key] of Object.entries({strike:'triple',guard:'armaments',break:'reckless',hold:'warcry',gust:'trance',reach:'triple',wheel:'whirl',step:'sweep',hook:'armaments',line:'warcry',sun:'thousand',oath:'trance',veil:'sweep',twist:'whirl',dawn:'reckless'})){
+ window.BD_ARTMAP['card:ka_'+id]=window.BD_ARTMAP['card:s_'+key];
+}
+window.BD_ARTMAP['gallery:g_kaira']='img/gallery_g_kaira.webp';

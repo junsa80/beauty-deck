@@ -906,8 +906,50 @@
     }
   };
 
+  // v1.6 — 창술사. 준비 카드와 기세를 쓰는 카드의 순서가 전투를 결정한다.
+  ARCH.windup={name:'기세 축적',icon:'◈'};
+  ARCH.finish={name:'돌파',icon:'✦'};
+  CLASS_ARCH.spear=['windup','finish','guard'];
+  const build=(v=1)=>({t:'windup',v});
+  const thrust=(v,burst=10)=>dmg(v,{burst});
+  const brace=(v,burst=8)=>blk(v,{burst});
+  function spear(id,name,type,rarity,cost,effects,improved,quote,extra={}){
+    const tags=effects.some(x=>x.burst)?['finish']:['windup'];
+    if(effects.some(x=>x.t==='block'))tags.push('guard');
+    C('ka_'+id,name,'spear',type,rarity,cost,'kaira',tags,tags.includes('finish')?'✦':'◈',effects,{effects:improved},{quote,...extra});
+  }
+  spear('strike','모래 찌르기','attack','starter',1,[dmg(6),build()],[dmg(9),build()],'발밑을 먼저 봐.');
+  spear('guard','버팀목','skill','starter',1,[blk(5),build()],[blk(8),build()],'내 뒤에 서.');
+  spear('break','지평선 가르기','attack','starter',1,[thrust(7)],[thrust(9,14)],'지평선 끝까지, 한 걸음에.',{retain:true});
+  spear('hold','성문 받치기','skill','starter',1,[brace(6)],[brace(8,11)],'한 명도 두고 가지 않아.',{retain:true});
+  spear('gust','맞바람','skill','common',0,[build(),draw(1)],[build(2),draw(1)],'바람도 내 편이야.',{exhaust:true});
+  spear('reach','긴 보폭','attack','common',1,[dmg(7),build(2)],[dmg(10),build(2)],'놓칠 줄 알았니?');
+  spear('wheel','모래 회오리','attack','common',1,[{t:'dmgAll',v:6},build()],[{t:'dmgAll',v:9},build()],'흩어져 봐.');
+  spear('step','반걸음','skill','common',1,[blk(6),build(),draw(1)],[blk(8),build(2),draw(1)],'오히려 물러설 때지.');
+  spear('hook','갑주 뜯기','attack','uncommon',1,[thrust(6,12),app('vuln',1)],[thrust(8,14),app('vuln',2)],'여기, 작은 틈.');
+  spear('line','사막 횡단','skill','uncommon',1,[build(3),draw(2)],[build(3),draw(3)],'숨을 길게 들이켜.');
+  spear('sun','낙일','attack','rare',2,[thrust(16,18)],[thrust(20,22)],'해가 떨어지기 전에 끝내자.',{retain:true});
+  spear('oath','길잡이의 맹세','skill','rare',1,[self('str',2),self('dex',1),build(2)],[self('str',3),self('dex',1),build(3)],'우리 길은 우리가 정해.',{exhaust:true});
+  spear('veil','모래 장막','skill','common',1,[brace(7,9),draw(1)],[brace(9,12),draw(1)],'눈을 감아도 길을 알아.',{mastery:'kaira'});
+  spear('twist','되감는 창','attack','uncommon',1,[thrust(8,10),build()],[thrust(10,12),build(2)],'끝난 줄 알았어?',{mastery:'kaira'});
+  spear('dawn','여명의 깃발','skill','rare',0,[build(3),draw(2),{t:'energy',v:1}],[build(3),draw(3),{t:'energy',v:1}],'이제 내 뒤를 따라와.',{mastery:'kaira',exhaust:true});
+  RELICS.ka_sand={name:'모래시계 창날',icon:'⌛',starter:true,desc:'기세 1로 전투 시작. 기세 3을 쓰면 방어도 2.'};
+  RELICS.ka_flag={name:'황금 군기',icon:'🚩',starter:true,mastery:'kaira',desc:'기세 3을 쓸 때마다 카드 1장 뽑기.'};
+  STARTERS.kaira={hero:'kaira',title:'황혼의 창 카이라',cls:'spear',hp:73,gold:99,relic:'ka_sand',locked:true,
+    unlockText:'1막 보스를 쓰러뜨리거나, 종료한 원정에서 적을 누적 10명 처치하면 합류해.',
+    deck:[...Array(4).fill('ka_strike'),...Array(4).fill('ka_guard'),'ka_break','ka_hold'],
+    line:'내가 지킬까, 끝낼까? 신호만 줘.',pitch:'기세를 쌓아 창을 내지르거나 성문을 지켜. 두 결정기는 손에 남아 다음 턴을 노릴 수 있어.',
+    mech:['<b>기세</b>는 전투 중 턴이 지나도 유지돼. 최대 3이야.','<b>돌파</b>는 기세가 3이면 전부 써서 추가 피해나 방어를 얻어. 부족하면 기본 효과만 발동해.']};
+  MASTERY.heroes.kaira={cards:['ka_veil','ka_twist','ka_dawn'],relic:'ka_flag',
+    passive:{name:'선봉',desc:'매 전투 시작 시 기세 1 추가.'},
+    deck:{name:'추격대',desc:'버팀목 하나를 긴 보폭으로 교체해 기세를 더 빨리 쌓아.',cards:STARTERS.kaira.deck.map((id,i)=>i===4?'ka_reach':id)},
+    titles:['오아시스 길잡이','새벽을 데려온 창']};
+  LINES.kaira={elite:['세 걸음이면 충분해.'],boss:['길을 비켜.'],bossTo:{nyx:'밤을 끝내려고 새벽까지 걸어왔어.'},bossWin:['이제 길이 열렸네.'],event:['모래에 찍힌 발자국을 봐.'],shop:['물 한 병 값은 남겨 두자.'],rest:['내가 먼저 보초를 설게.'],win:['오늘은 내가 먼저 돌아왔어.'],loss:['다음에는 한 걸음만 더.']};
+  ACHIEVEMENTS.win_kaira={name:'사막의 새벽',icon:'🌅',desc:'카이라로 클리어.'};
+
+  GALLERY.g_kaira={title:'관문의 종소리',hero:'kaira',how:'카이라로 클리어',cap:'세 번 울리면, 모두 돌아왔다는 뜻이야.'};
   const DATA = { MASTERY, LINES, HEROINES, STATUS, ARCH, CLASS_ARCH, CARDS, STARTERS, ACTS, ENEMIES, ENCOUNTERS, RELICS, POTIONS, EVENTS, ACHIEVEMENTS, GALLERY, ASCENSION, ART, SHOP,
-    TITLE: '미녀 덱: 밤의 여왕', VERSION: '1.5.1' };
+    TITLE: '미녀 덱: 밤의 여왕', VERSION: '1.6.0' };
   root.BD_DATA = DATA;
   if (typeof module !== 'undefined' && module.exports) module.exports = DATA;
 })(typeof window !== 'undefined' ? window : globalThis);

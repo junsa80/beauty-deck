@@ -296,6 +296,7 @@
     if (hasRelic(run, 'sewing_box')) { summonDoll(run, 4, 2); summonDoll(run, 4, 2); }
     if (run.passive === 'mariel' && kind === 'boss') summonDoll(run, 6, 2, true);
     if (hasRelic(run, 'silver_ring')) c.moon = 2;
+    if(run.cls==='spear') P.gale = Number(hasRelic(run,'ka_sand')) + Number(run.passive==='kaira');
     if (hasRelic(run, 'brass_key')) c.hand.push(newCard(run, 'lo_mark'));
     if (run.passive === 'odette' && kind !== 'monster') { const nc = newCard(run, 'lo_read'); nc.fn = 2; c.hand.push(nc); }
     if (hasRelic(run, 'dragon_heart')) addSt(P, 'str', 1);
@@ -525,10 +526,19 @@
   function runEffects(run, effects, target, ctx) {
     const c = C(run), P = c.p;
     const ao = e => ({ vigor: ctx.vigor, strMult: e.strMult, bonusIfWeak: e.bonusIfWeak, shiv: ctx.shiv });
-    const fv = e => e.v + (e.fn ? e.fn * (ctx.fn || 0) : 0);
-    for (const e of effects) {
+    const ready=e=>!!e.burst && P.gale===3;
+    const fv = e => e.v + (ready(e)?e.burst:0) + (e.fn ? e.fn * (ctx.fn || 0) : 0);
+    for (let e of effects) {
       if (run.over || c.over) return;
+      if (ready(e)) {
+        P.gale=0;
+        e={...e,v:e.v+e.burst,burst:0};
+        if(hasRelic(run,'ka_sand')) gainBlock(run,P,2);
+        if(hasRelic(run,'ka_flag')) drawCards(run,1);
+        fx(run,{k:'say',who:'p',text:'돌파!'});
+      }
       switch (e.t) {
+        case 'windup': P.gale=Math.min(3,(P.gale||0)+e.v);break;
         case 'dmg': {
           const hits = e.hitsFrom === 'atk' ? c.atkThisTurn : e.hitsFrom === 'skill' ? c.skillThisTurn : (e.hits || 1);
           for (let h = 0; h < hits; h++) { if (!target || target.dead || run.over) break; applyDamage(run, target, calcAttack(P, target, fv(e), ao(e)), P, true); }
@@ -1043,7 +1053,7 @@
     for (const h of Object.keys(n.skins)) if (!skinFor(n, h)) delete n.skins[h];
     return n;
   }
-  const GALLERY_REQ = { g_sera: 'win_sera', g_luna: 'win_luna', g_yuki: 'win_yuki', g_aria: 'win_aria', g_morgana: 'boss_morgana', g_belita: 'boss_belita',
+  const GALLERY_REQ = { g_kaira:'win_kaira', g_sera: 'win_sera', g_luna: 'win_luna', g_yuki: 'win_yuki', g_aria: 'win_aria', g_morgana: 'boss_morgana', g_belita: 'boss_belita',
     g_celes: 'boss_celes', g_nyx: 'boss_nyx', g_asc5: 'asc5', g_asc10: 'asc10', g_elite: 'elite10' };
   function galleryUnlocked(meta, gid) {
     if (gid === 'g_party') return ['win_sera', 'win_luna', 'win_yuki', 'win_aria'].every(a => meta.ach[a]);
@@ -1052,6 +1062,7 @@
   function heroUnlocked(meta, id) {
     const s = D.STARTERS[id];
     if (!s) return false;
+    if (id === 'kaira') return !!(meta.ach?.boss_morgana || meta.bosses?.morgana || meta.kills >= 10);
     if (s.locked && !(meta.ach && meta.ach.boss_belita)) return false;
     if (s.pack && !ownsPack(meta, s.pack)) return false;
     return true;
@@ -1106,7 +1117,7 @@
     const won = run && run.over && run.won;
     switch (id) {
       case 'first_win': return won || meta.wins > 0;
-      case 'win_sera': case 'win_luna': case 'win_yuki': case 'win_aria': case 'win_mariel': case 'win_serena': case 'win_odette': return won && run.starter === id.slice(4);
+      case 'win_sera': case 'win_luna': case 'win_yuki': case 'win_aria': case 'win_mariel': case 'win_serena': case 'win_kaira': case 'win_odette': return won && run.starter === id.slice(4);
       case 'boss_morgana': case 'boss_belita': case 'boss_celes': case 'boss_nyx': return !!s && s.bosses.includes(id.slice(5));
       case 'big_hit': return !!s && s.maxHit >= 40;
       case 'chain10': return !!s && s.maxCardsTurn >= 10;
@@ -1270,8 +1281,14 @@
     const S = s => D.STATUS[s].name;
     const fnC = (ctx && ctx.fn) || 0;
     const effList = def.effects;
-    for (const e of effList) {
+    for (let e of effList) {
+      if(e.burst){
+        const full=P?.gale===3;
+        out.push(full?'✦ 기세 3 소모 · 돌파 적용':'기세 3이면 모두 소모해 +'+e.burst+'.');
+        if(full)e={...e,v:e.v+e.burst};
+      }
       switch (e.t) {
+        case 'windup': out.push('기세 +'+e.v+'.'); break;
         case 'dmg': {
           let s;
           if (e.hitsFrom === 'atk') s = `이번 턴에 낸 공격 카드 1장당 피해 ${num(e.v, 'atk', e)}.`;

@@ -5,7 +5,7 @@
 <base href="../">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="theme-color" content="#140b1f">
-<meta name="description" content="미녀 덱: 밤의 여왕 — 모바일 덱빌딩 로그라이트. 4명의 히로인, 123장의 카드, 히로인 레벨·개인 스토리, 3막+종막.">
+<meta name="description" content="미녀 덱: 밤의 여왕 — 모바일 덱빌딩 로그라이트. 8명의 히로인, 기세와 돌파, 히로인 레벨·개인 스토리, 3막+종막.">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="미녀 덱">
@@ -487,6 +487,13 @@ h2.upname { color: var(--green); }
 .topbar.tight .tb { padding: 0 2px; }
 .topbar.wrap { flex-wrap: wrap; row-gap: 2px; }
 .topbar.wrap .tbr { margin-left: auto; }
+.ka-quest{display:flex;align-items:center;gap:12px;padding:0 12px 0 0;width:100%;max-width:480px;overflow:hidden;text-align:left;background:linear-gradient(115deg,#512c3a,#281828);border:1px solid #ac7350;border-radius:14px;color:#ffe8ce;cursor:pointer;margin:4px auto;flex-shrink:0}
+.ka-quest img{width:72px;height:92px;object-fit:cover;object-position:center 14%}
+.ka-quest span{display:block;font:13px/1.55 system-ui;word-break:keep-all}
+.ka-quest b,.ka-intro b,.ka-meter{color:#ffd084}
+.ka-quest b{font-size:15px}.ka-quest small{font-size:12px;color:#efd1b1}
+.ka-intro{line-height:1.55;word-break:keep-all}.ka-intro img{float:right;width:36%;max-width:140px;border-radius:10px;margin:0 0 10px 12px}
+.ka-meter{font-size:14px;font-weight:bold;letter-spacing:.025em}
 
 </style>
 </head>
@@ -740,6 +747,10 @@ window.BD_ARTMAP = {
 "hero:sion": "img/hero_sion.webp",
 "hero:yuki": "img/hero_yuki.webp"
 };
+for(const [id,key] of Object.entries({strike:'triple',guard:'armaments',break:'reckless',hold:'warcry',gust:'trance',reach:'triple',wheel:'whirl',step:'sweep',hook:'armaments',line:'warcry',sun:'thousand',oath:'trance',veil:'sweep',twist:'whirl',dawn:'reckless'})){
+ window.BD_ARTMAP['card:ka_'+id]=window.BD_ARTMAP['card:s_'+key];
+}
+window.BD_ARTMAP['gallery:g_kaira']='img/gallery_g_kaira.webp';
 
 </script>
 <script>
@@ -1763,8 +1774,50 @@ window.BD_ARTMAP = {
     }
   };
 
+  // v1.6 — 창술사. 준비 카드와 기세를 쓰는 카드의 순서가 전투를 결정한다.
+  ARCH.windup={name:'기세 축적',icon:'◈'};
+  ARCH.finish={name:'돌파',icon:'✦'};
+  CLASS_ARCH.spear=['windup','finish','guard'];
+  const build=(v=1)=>({t:'windup',v});
+  const thrust=(v,burst=10)=>dmg(v,{burst});
+  const brace=(v,burst=8)=>blk(v,{burst});
+  function spear(id,name,type,rarity,cost,effects,improved,quote,extra={}){
+    const tags=effects.some(x=>x.burst)?['finish']:['windup'];
+    if(effects.some(x=>x.t==='block'))tags.push('guard');
+    C('ka_'+id,name,'spear',type,rarity,cost,'kaira',tags,tags.includes('finish')?'✦':'◈',effects,{effects:improved},{quote,...extra});
+  }
+  spear('strike','모래 찌르기','attack','starter',1,[dmg(6),build()],[dmg(9),build()],'발밑을 먼저 봐.');
+  spear('guard','버팀목','skill','starter',1,[blk(5),build()],[blk(8),build()],'내 뒤에 서.');
+  spear('break','지평선 가르기','attack','starter',1,[thrust(7)],[thrust(9,14)],'지평선 끝까지, 한 걸음에.',{retain:true});
+  spear('hold','성문 받치기','skill','starter',1,[brace(6)],[brace(8,11)],'한 명도 두고 가지 않아.',{retain:true});
+  spear('gust','맞바람','skill','common',0,[build(),draw(1)],[build(2),draw(1)],'바람도 내 편이야.',{exhaust:true});
+  spear('reach','긴 보폭','attack','common',1,[dmg(7),build(2)],[dmg(10),build(2)],'놓칠 줄 알았니?');
+  spear('wheel','모래 회오리','attack','common',1,[{t:'dmgAll',v:6},build()],[{t:'dmgAll',v:9},build()],'흩어져 봐.');
+  spear('step','반걸음','skill','common',1,[blk(6),build(),draw(1)],[blk(8),build(2),draw(1)],'오히려 물러설 때지.');
+  spear('hook','갑주 뜯기','attack','uncommon',1,[thrust(6,12),app('vuln',1)],[thrust(8,14),app('vuln',2)],'여기, 작은 틈.');
+  spear('line','사막 횡단','skill','uncommon',1,[build(3),draw(2)],[build(3),draw(3)],'숨을 길게 들이켜.');
+  spear('sun','낙일','attack','rare',2,[thrust(16,18)],[thrust(20,22)],'해가 떨어지기 전에 끝내자.',{retain:true});
+  spear('oath','길잡이의 맹세','skill','rare',1,[self('str',2),self('dex',1),build(2)],[self('str',3),self('dex',1),build(3)],'우리 길은 우리가 정해.',{exhaust:true});
+  spear('veil','모래 장막','skill','common',1,[brace(7,9),draw(1)],[brace(9,12),draw(1)],'눈을 감아도 길을 알아.',{mastery:'kaira'});
+  spear('twist','되감는 창','attack','uncommon',1,[thrust(8,10),build()],[thrust(10,12),build(2)],'끝난 줄 알았어?',{mastery:'kaira'});
+  spear('dawn','여명의 깃발','skill','rare',0,[build(3),draw(2),{t:'energy',v:1}],[build(3),draw(3),{t:'energy',v:1}],'이제 내 뒤를 따라와.',{mastery:'kaira',exhaust:true});
+  RELICS.ka_sand={name:'모래시계 창날',icon:'⌛',starter:true,desc:'기세 1로 전투 시작. 기세 3을 쓰면 방어도 2.'};
+  RELICS.ka_flag={name:'황금 군기',icon:'🚩',starter:true,mastery:'kaira',desc:'기세 3을 쓸 때마다 카드 1장 뽑기.'};
+  STARTERS.kaira={hero:'kaira',title:'황혼의 창 카이라',cls:'spear',hp:73,gold:99,relic:'ka_sand',locked:true,
+    unlockText:'1막 보스를 쓰러뜨리거나, 종료한 원정에서 적을 누적 10명 처치하면 합류해.',
+    deck:[...Array(4).fill('ka_strike'),...Array(4).fill('ka_guard'),'ka_break','ka_hold'],
+    line:'내가 지킬까, 끝낼까? 신호만 줘.',pitch:'기세를 쌓아 창을 내지르거나 성문을 지켜. 두 결정기는 손에 남아 다음 턴을 노릴 수 있어.',
+    mech:['<b>기세</b>는 전투 중 턴이 지나도 유지돼. 최대 3이야.','<b>돌파</b>는 기세가 3이면 전부 써서 추가 피해나 방어를 얻어. 부족하면 기본 효과만 발동해.']};
+  MASTERY.heroes.kaira={cards:['ka_veil','ka_twist','ka_dawn'],relic:'ka_flag',
+    passive:{name:'선봉',desc:'매 전투 시작 시 기세 1 추가.'},
+    deck:{name:'추격대',desc:'버팀목 하나를 긴 보폭으로 교체해 기세를 더 빨리 쌓아.',cards:STARTERS.kaira.deck.map((id,i)=>i===4?'ka_reach':id)},
+    titles:['오아시스 길잡이','새벽을 데려온 창']};
+  LINES.kaira={elite:['세 걸음이면 충분해.'],boss:['길을 비켜.'],bossTo:{nyx:'밤을 끝내려고 새벽까지 걸어왔어.'},bossWin:['이제 길이 열렸네.'],event:['모래에 찍힌 발자국을 봐.'],shop:['물 한 병 값은 남겨 두자.'],rest:['내가 먼저 보초를 설게.'],win:['오늘은 내가 먼저 돌아왔어.'],loss:['다음에는 한 걸음만 더.']};
+  ACHIEVEMENTS.win_kaira={name:'사막의 새벽',icon:'🌅',desc:'카이라로 클리어.'};
+
+  GALLERY.g_kaira={title:'관문의 종소리',hero:'kaira',how:'카이라로 클리어',cap:'세 번 울리면, 모두 돌아왔다는 뜻이야.'};
   const DATA = { MASTERY, LINES, HEROINES, STATUS, ARCH, CLASS_ARCH, CARDS, STARTERS, ACTS, ENEMIES, ENCOUNTERS, RELICS, POTIONS, EVENTS, ACHIEVEMENTS, GALLERY, ASCENSION, ART, SHOP,
-    TITLE: '미녀 덱: 밤의 여왕', VERSION: '1.5.1' };
+    TITLE: '미녀 덱: 밤의 여왕', VERSION: '1.6.0' };
   root.BD_DATA = DATA;
   if (typeof module !== 'undefined' && module.exports) module.exports = DATA;
 })(typeof window !== 'undefined' ? window : globalThis);
@@ -4478,6 +4531,13 @@ window.BD_ARTMAP = {
     }
    ]
   };
+  STORIES.kaira=[
+    {title:'1장 · 빈 물통',lines:[['nar','카이라는 행군할 때마다 빈 물통 하나를 창대에 매달았다. 걸음마다 안에서 작은 금속이 울렸다.'],['sera','물은 안 마시고 매일 흔들기만 하네?'],['kaira','종소리야. 모래바람에 뒤처진 사람도 나를 찾을 수 있게.'],['nar','세라가 손을 넣어 보니 낡은 열쇠가 하나 잡혔다.'],['kaira','옛날엔 이걸로 문을 잠그는 게 내 일이었어.'] ]},
+    {title:'2장 · 마지막 마차',lines:[['nar','사막의 관문은 해가 지면 닫혔다. 그날도 카이라는 시계의 마지막 모래알을 보고 빗장을 걸었다.'],['kaira','문 건너편에서 누가 세 번 두드렸어. 명령을 어기기 무서워서 못 들은 척했지.'],['sera','다음 날엔?'],['kaira','모래 위에 마차 바퀴 자국만 남았어. 그때부터 길잡이가 됐어.'] ]},
+    {title:'3장 · 세 번의 신호',lines:[['nar','사라진 마차의 표식을 단 여자가 숲의 야영지를 찾아왔다.'],['lyra','그 관문 얘기 알아. 우리 악단이었거든. 세 번 두드리면 북쪽 샛길로 간다는 뜻이야.'],['kaira','다들 살아 있었어?'],['lyra','응. 우린 그날부터 일부러 크게 노래했어. 문지기가 걱정할까 봐.'],['nar','카이라는 열쇠를 손바닥에 놓고 오래 웃었다.'] ]},
+    {title:'4장 · 문지기',lines:[['nar','별의 첨탑 앞에서 또다시 쇠문이 내려왔다. 카이라는 창끝을 문턱에 끼워 넣었다.'],['sera','그 창, 부러져!'],['kaira','그러니까 셋에 같이 밀어. 혼자 버티는 건 오늘까지만 할래.'],['nar','세 번째 신호에 동료들이 어깨를 댔다. 문이 올라가자 창대에서 열쇠가 떨어졌다.'] ]},
+    {title:'5장 · 열려 있는 길',lines:[['nar','사막으로 돌아온 카이라는 오래된 관문의 열쇠를 녹여 종을 만들었다.'],['lyra','이번에는 세 번 울리면 무슨 뜻인데?'],['kaira','다 왔다는 뜻. 이제 누구도 혼자 돌아갈 필요가 없어.'],['nar','마지막 마차가 지평선에 보였다. 카이라는 창을 내려놓고 두 손으로 종을 흔들었다.'],['kaira','어서 와. 오늘은 문 안 닫아.'] ]}
+  ];
   if (root.BD_DATA) root.BD_DATA.STORIES = STORIES;
   if (typeof module !== 'undefined' && module.exports) module.exports = STORIES;
 })(typeof window !== 'undefined' ? window : globalThis);
@@ -4783,6 +4843,7 @@ window.BD_ARTMAP = {
     if (hasRelic(run, 'sewing_box')) { summonDoll(run, 4, 2); summonDoll(run, 4, 2); }
     if (run.passive === 'mariel' && kind === 'boss') summonDoll(run, 6, 2, true);
     if (hasRelic(run, 'silver_ring')) c.moon = 2;
+    if(run.cls==='spear') P.gale = Number(hasRelic(run,'ka_sand')) + Number(run.passive==='kaira');
     if (hasRelic(run, 'brass_key')) c.hand.push(newCard(run, 'lo_mark'));
     if (run.passive === 'odette' && kind !== 'monster') { const nc = newCard(run, 'lo_read'); nc.fn = 2; c.hand.push(nc); }
     if (hasRelic(run, 'dragon_heart')) addSt(P, 'str', 1);
@@ -5012,10 +5073,19 @@ window.BD_ARTMAP = {
   function runEffects(run, effects, target, ctx) {
     const c = C(run), P = c.p;
     const ao = e => ({ vigor: ctx.vigor, strMult: e.strMult, bonusIfWeak: e.bonusIfWeak, shiv: ctx.shiv });
-    const fv = e => e.v + (e.fn ? e.fn * (ctx.fn || 0) : 0);
-    for (const e of effects) {
+    const ready=e=>!!e.burst && P.gale===3;
+    const fv = e => e.v + (ready(e)?e.burst:0) + (e.fn ? e.fn * (ctx.fn || 0) : 0);
+    for (let e of effects) {
       if (run.over || c.over) return;
+      if (ready(e)) {
+        P.gale=0;
+        e={...e,v:e.v+e.burst,burst:0};
+        if(hasRelic(run,'ka_sand')) gainBlock(run,P,2);
+        if(hasRelic(run,'ka_flag')) drawCards(run,1);
+        fx(run,{k:'say',who:'p',text:'돌파!'});
+      }
       switch (e.t) {
+        case 'windup': P.gale=Math.min(3,(P.gale||0)+e.v);break;
         case 'dmg': {
           const hits = e.hitsFrom === 'atk' ? c.atkThisTurn : e.hitsFrom === 'skill' ? c.skillThisTurn : (e.hits || 1);
           for (let h = 0; h < hits; h++) { if (!target || target.dead || run.over) break; applyDamage(run, target, calcAttack(P, target, fv(e), ao(e)), P, true); }
@@ -5530,7 +5600,7 @@ window.BD_ARTMAP = {
     for (const h of Object.keys(n.skins)) if (!skinFor(n, h)) delete n.skins[h];
     return n;
   }
-  const GALLERY_REQ = { g_sera: 'win_sera', g_luna: 'win_luna', g_yuki: 'win_yuki', g_aria: 'win_aria', g_morgana: 'boss_morgana', g_belita: 'boss_belita',
+  const GALLERY_REQ = { g_kaira:'win_kaira', g_sera: 'win_sera', g_luna: 'win_luna', g_yuki: 'win_yuki', g_aria: 'win_aria', g_morgana: 'boss_morgana', g_belita: 'boss_belita',
     g_celes: 'boss_celes', g_nyx: 'boss_nyx', g_asc5: 'asc5', g_asc10: 'asc10', g_elite: 'elite10' };
   function galleryUnlocked(meta, gid) {
     if (gid === 'g_party') return ['win_sera', 'win_luna', 'win_yuki', 'win_aria'].every(a => meta.ach[a]);
@@ -5539,6 +5609,7 @@ window.BD_ARTMAP = {
   function heroUnlocked(meta, id) {
     const s = D.STARTERS[id];
     if (!s) return false;
+    if (id === 'kaira') return !!(meta.ach?.boss_morgana || meta.bosses?.morgana || meta.kills >= 10);
     if (s.locked && !(meta.ach && meta.ach.boss_belita)) return false;
     if (s.pack && !ownsPack(meta, s.pack)) return false;
     return true;
@@ -5593,7 +5664,7 @@ window.BD_ARTMAP = {
     const won = run && run.over && run.won;
     switch (id) {
       case 'first_win': return won || meta.wins > 0;
-      case 'win_sera': case 'win_luna': case 'win_yuki': case 'win_aria': case 'win_mariel': case 'win_serena': case 'win_odette': return won && run.starter === id.slice(4);
+      case 'win_sera': case 'win_luna': case 'win_yuki': case 'win_aria': case 'win_mariel': case 'win_serena': case 'win_kaira': case 'win_odette': return won && run.starter === id.slice(4);
       case 'boss_morgana': case 'boss_belita': case 'boss_celes': case 'boss_nyx': return !!s && s.bosses.includes(id.slice(5));
       case 'big_hit': return !!s && s.maxHit >= 40;
       case 'chain10': return !!s && s.maxCardsTurn >= 10;
@@ -5757,8 +5828,14 @@ window.BD_ARTMAP = {
     const S = s => D.STATUS[s].name;
     const fnC = (ctx && ctx.fn) || 0;
     const effList = def.effects;
-    for (const e of effList) {
+    for (let e of effList) {
+      if(e.burst){
+        const full=P?.gale===3;
+        out.push(full?'✦ 기세 3 소모 · 돌파 적용':'기세 3이면 모두 소모해 +'+e.burst+'.');
+        if(full)e={...e,v:e.v+e.burst};
+      }
       switch (e.t) {
+        case 'windup': out.push('기세 +'+e.v+'.'); break;
         case 'dmg': {
           let s;
           if (e.hitsFrom === 'atk') s = `이번 턴에 낸 공격 카드 1장당 피해 ${num(e.v, 'atk', e)}.`;
@@ -6049,7 +6126,7 @@ window.BD_ARTMAP = {
     return { kind: 'card', type: d.type, c1: col[0], c2: d.rarity === 'legend' ? '#2a0a00' : col[1], woman: !!h, hair: h ? (HAIR[d.hero] != null ? HAIR[d.hero] : A.hash(d.hero) % 4) : 0, glyph: d.icon || '✦', fallback: null };
   }
   function galleryInfo(gid, extra) {
-    const g = D.GALLERY[gid];
+    const g = D.GALLERY[gid] || {};
     if (g.hero) return heroInfo(g.hero, 'gallery', extra);
     if (g.enemy) return enemyInfo(g.enemy, Object.assign({ kind: 'gallery' }, extra));
     return Object.assign({ kind: 'gallery', party: gid === 'g_party', c1: '#ff9ec7', c2: '#1a0b2a', glyph: '✨' }, extra || {});
@@ -6159,12 +6236,13 @@ window.BD_ARTMAP = {
         if (s.pack && !E.ownsPack(meta, s.pack)) return artBox('hero:' + id, heroInfo(id, 'hero'), 'th shopwait', { eager: true, act: 'store' });
         return E.heroUnlocked(meta, id)
           ? heroArt(id, 'th', { eager: true })
-          : `<div class="artbox th locked" data-act="lockedHero">${A.html('hero:' + id, heroInfo(id, 'hero', { silhouette: true }))}<span class="lockq">?</span></div>`;
+          : `<div class="artbox th locked" data-act="lockedHero" data-id="${id}">${A.html('hero:' + id, heroInfo(id, 'hero', { silhouette: true }))}<span class="lockq">?</span></div>`;
       }).join('')}</div>
       <div class="dim small">덱빌딩 로그라이트 · 숲과 밤의 성, 별의 첨탑을 지나 황혼의 여신에게</div>
       <div class="col" style="width:100%;max-width:320px">
         ${ok ? `<button class="btn primary block" data-act="continue">▶ 이어하기 <span class="small">(${esc(D.STARTERS[saved.starter].title)} · ${saved.act < 4 ? saved.act + '막' : '종막'})</span></button>` : ''}
         <button class="btn ${ok ? '' : 'primary'} block" data-act="newGame">⚔️ 새 원정 시작</button>
+        ${kairaQuest()}
         <button class="btn block hero-btn" data-act="heroes">💞 히로인 · 레벨 · 스토리${storyNewCount() ? ` <span class="dot"></span>` : ''}</button>
         <div class="more-row" role="group" aria-label="더 보기">
           <button class="btn mini" data-act="codex"><i>📖</i>도감${newG ? '<span class="dot"></span>' : ''}</button>
@@ -6180,6 +6258,13 @@ window.BD_ARTMAP = {
     </div></div>`;
   }
 
+  function kairaQuest(){
+    const ready=E.heroUnlocked(meta,'kaira');
+    return `<button class="ka-quest" data-act="kairaPreview">
+      <img src="img/hero_kaira.webp" alt=""><span><b>${ready?'합류 · 황혼의 창 카이라':'영입 의뢰 · 황혼의 창 카이라'}</b>
+      <span>${ready?'기세를 모아 돌파할 순간을 정해 봐.':'1막 보스 격파 또는 누적 처치 '+Math.min(meta.kills,10)+' / 10'}</span>
+      <small>${ready?'Lv.'+E.heroLevel(meta,'kaira').lv+' · ':''}전투 방식과 성장 보상 보기</small></span></button>`;
+  }
   function renderPick() {
     const asc = Math.min(settings.asc, meta.ascMax);
     const ascRow = meta.ascMax > 0 ? `<div class="panel col asc-panel">
@@ -6192,11 +6277,12 @@ window.BD_ARTMAP = {
       : `<div class="small dim center">한 번 클리어하면 🔥승천(난이도 1~10)이 열려.</div>`;
     return `<div class="topbar"><button class="tb" data-act="toTitle" aria-label="뒤로">←</button><span>히로인 선택</span></div>
     <div class="scroll"><div class="col pad">
+      ${kairaQuest()}
       ${dailyHTML()}
       ${ascRow}
-      ${Object.entries(D.STARTERS).map(([id, s]) => {
+      ${Object.entries(D.STARTERS).sort(([a],[b])=>Number(b==='kaira'&&E.heroUnlocked(meta,b))-Number(a==='kaira'&&E.heroUnlocked(meta,a))).map(([id, s]) => {
         const h = D.HEROINES[s.hero], r = D.RELICS[s.relic], wins = meta.heroWins[id] || 0;
-        const storyLocked = s.locked && !(meta.ach && meta.ach.boss_belita);
+        const storyLocked = s.locked && !E.heroUnlocked(meta,id);
         if (storyLocked) return `<div class="panel col lockedpanel"><div class="hero-pick">
             <div class="artbox hp locked">${A.html('hero:' + id, heroInfo(id, 'hero', { silhouette: true }))}<span class="lockq">🔒</span></div>
             <div class="col" style="gap:6px"><h3>??? · ${esc(h.job)}</h3><div class="small">${esc(s.unlockText || '조건을 달성하면 합류해.')}</div></div></div></div>`;
@@ -6382,6 +6468,10 @@ window.BD_ARTMAP = {
   // v1.3: 인형(마리엘) · 달 위상(세레나) 표시 — 한 줄짜리라 화면 높이를 거의 안 늘림
   function mechHTML(c) {
     let h = '';
+    if(run.cls==='spear'){
+      const v=c.p.gale||0;
+      h+='<div class="mech ka-meter" data-act="kaHelp">기세 '+'◆'.repeat(v)+'◇'.repeat(3-v)+' · '+(v===3?'돌파 준비':'돌파까지 '+(3-v))+'</div>';
+    }
     if (run.cls === 'moon') {
       const nx = (c.moon + 1) % 4;
       h += `<div class="mech moonrow" data-act="mechInfo" data-k="moon">${[0, 1, 2, 3].map(i => `<span class="mph ${i === c.moon ? 'on' : ''}">${E.MOON_ICON[i]}</span>`).join('')}<span class="small">지금 <b>${E.MOON[c.moon]}</b> → 다음 ${E.MOON[nx]}</span></div>`;
@@ -6555,7 +6645,7 @@ window.BD_ARTMAP = {
       ${Object.keys(D.MASTERY.heroes).map(h => {
         const s = D.STARTERS[h], n = storyNewCount(h);
         if (s.pack && !E.ownsPack(meta, s.pack)) return `<button class="list-btn" data-act="store">${heroArt(h, 'hl')}<span style="flex:1;text-align:left">${esc(s.title)}<br><span class="small dim">상점에서 받으면 고를 수 있어. 스토리·추가 카드는 받아도 플레이해야 열려.</span></span></button>`;
-        if (!E.heroUnlocked(meta, h)) return `<div class="list-btn" data-act="lockedHero"><div class="artbox hl locked">${A.html('hero:' + h, heroInfo(h, 'hero', { silhouette: true }))}</div><span style="flex:1">??? · ${esc(D.HEROINES[h].job)}<br><span class="small dim">${esc(s.unlockText)}</span></span></div>`;
+        if (!E.heroUnlocked(meta, h)) return `<div class="list-btn" data-act="lockedHero" data-id="${h}"><div class="artbox hl locked">${A.html('hero:' + h, heroInfo(h, 'hero', { silhouette: true }))}</div><span style="flex:1">??? · ${esc(D.HEROINES[h].job)}<br><span class="small dim">${esc(s.unlockText)}</span></span></div>`;
         return `<button class="list-btn heroline" data-act="profile" data-id="${h}">${heroArt(h, 'hl')}<span style="flex:1;text-align:left">${esc(D.STARTERS[h].title)}${n ? ' <span class="dot"></span>' : ''}<br>${lvMini(h)}</span></button>`;
       }).join('')}
       <button class="btn block primary" data-act="closeModal">닫기</button>`;
@@ -6661,10 +6751,11 @@ window.BD_ARTMAP = {
     const newG = (meta.newGallery || []).length;
     return `<div class="scroll"><div class="title-screen">
       <div class="logo" style="font-size:34px">${won ? '원정 성공!' : '원정 실패…'}</div>
-      ${won ? artBox('gallery:g_' + run.starter, galleryInfo('g_' + run.starter), 'endart', { cap: D.GALLERY['g_' + run.starter].title }) : heroArt(s.hero, 'endart')}
-      <div class="bubble">${won ? esc(D.GALLERY['g_' + run.starter].cap) : esc('조금만… 더 갈 수 있었는데. 다음엔 꼭.')}</div>
+      ${won && D.GALLERY['g_' + run.starter] ? artBox('gallery:g_' + run.starter, galleryInfo('g_' + run.starter), 'endart', { cap: D.GALLERY['g_' + run.starter]?.title || s.title }) : heroArt(s.hero, 'endart')}
+      <div class="bubble">${won ? esc(D.GALLERY['g_' + run.starter]?.cap || '함께 밤을 건넜어.') : esc('조금만… 더 갈 수 있었는데. 다음엔 꼭.')}</div>
       ${settings.talk ? `<div class="herosay static"><span class="hs-name">${esc(D.HEROINES[s.hero].name)}</span> ${esc(endLine())}</div>` : ''}
       ${xpPanelHTML()}
+      ${kairaQuest()}
       ${run.dailyResult ? `<div class="panel col daily-res" id="daily-res" style="width:100%;max-width:340px"><b>📅 오늘의 원정 ${esc(run.daily)}</b><div class="small">${run.dailyResult.best ? '오늘 최고 기록 갱신!' : '오늘 최고 기록은 그대로'}${run.dailyResult.xp ? ` · 보너스 경험치 +${run.dailyResult.xp}` : ''}</div></div>` : ''}
       <div class="panel statgrid" style="width:100%;max-width:340px">
         <span>도달</span><b>${won ? '황혼 너머' : `${run.act < 4 ? run.act + '막' : '종막'} ${run.floor}층`}</b>
@@ -6769,7 +6860,7 @@ window.BD_ARTMAP = {
     let body = '';
     if (tab === 'cards') {
       const all = Object.values(D.CARDS).filter(c => E.isCollectible(c));
-      const clsTabs = [['all', '전체'], ['sword', '세라'], ['magic', '루나'], ['ninja', '유키'], ['holy', '아리아'], ['puppet', '마리엘'], ['moon', '세레나'], ['lore', '오데트'], ['neutral', '공용'], ['legend', '전설']];
+      const clsTabs = [['all', '전체'], ['sword', '세라'], ['magic', '루나'], ['ninja', '유키'], ['holy', '아리아'], ['puppet', '마리엘'], ['moon', '세레나'], ['lore', '오데트'], ['spear','카이라'], ['neutral', '공용'], ['legend', '전설']];
       const list = all.filter(c => ui.codexCls === 'all' || (ui.codexCls === 'legend' ? c.rarity === 'legend' : c.cls === ui.codexCls && c.rarity !== 'legend'));
       const seenN = all.filter(c => S.cards.has(c.id)).length;
       body = `<div class="small dim">발견 ${seenN} / ${all.length} · 아직 못 본 카드는 실루엣으로 보여</div>
@@ -7061,7 +7152,36 @@ window.BD_ARTMAP = {
     codexTab(d) { ui.codexTab = d.t; ui.modal = codexHTML(); render(); },
     codexCls(d) { ui.codexCls = d.c; ui.modal = codexHTML(); render(); },
     achv() { openModal(achHTML(false)); },
-    lockedHero() { toast('🔒 ' + esc(D.STARTERS.aria.unlockText)); },
+    lockedHero(d) { if(d.id==='kaira')return H.kairaPreview(); toast('🔒 ' + esc(D.STARTERS.aria.unlockText)); },
+    // 처치·경험치·원정 기록과 완전히 분리된 연습 전투.
+    kaTrial(d){
+      const duel=E.newRun('kaira',308);
+      E.startCombat(duel,['morgana'],'boss');
+      const c=duel.combat, foe=c.enemies[0];
+      c.hand=['ka_strike','ka_guard','ka_break','ka_hold'].map((id,i)=>({id,uid:801+i,up:false}));
+      const hp=foe.hp;
+      E.playCard(duel,801,0);E.playCard(duel,802,0);
+      const used=['803','804'].includes(d.v);
+      if(used)E.playCard(duel,+d.v,0);
+      openModal(`<div class="ka-intro"><h2>창술 체험 · 마지막 1에너지</h2>
+      <p>카이라가 찌르기와 버팀목으로 기세를 모았어. 남은 한 수를 골라 봐.</p>
+      <p><b>기세 ${c.p.gale} / 3　에너지 ${c.energy}</b><br>가한 피해 ${hp-foe.hp}　방어도 ${c.p.block}</p>
+      ${used?`<p>${d.v==='803'?'“멈추면 놓쳐. 지금이야!” 창끝이 적의 갑주를 관통했어.':'“여긴 내가 맡을게.” 카이라가 성문을 받치고 버텼어.'}</p><button class="btn block" data-act="kaTrial">다른 선택 해보기</button>`:
+      `<button class="btn primary block" data-act="kaTrial" data-v="803">지평선 가르기 · 피해 17</button>
+       <button class="btn block" data-act="kaTrial" data-v="804">성문 받치기 · 방어 14</button>`}
+      <p class="small">돌파 시 시작 유물로 방어도 2 추가. 체험은 원정과 영입 기록에 영향을 주지 않아.</p>
+      <button class="btn block" data-act="closeModal">닫기</button></div>`);
+    },
+    kairaPreview(){
+      const ready=E.heroUnlocked(meta,'kaira');
+      openModal(`<div class="ka-intro"><img src="img/hero_kaira.webp" alt="창술사 카이라"><h2>황혼의 창 카이라</h2>
+      <p>“내가 지킬까, 끝낼까? 신호만 줘.”</p>
+      <b>${ready?'합류 완료 · 새 원정에서 선택 가능':'1막 보스 격파 또는 누적 처치 '+Math.min(10,meta.kills)+' / 10'}</b>
+      <p>찌르기와 버팀목으로 기세를 3까지 모아. 손에 남긴 두 장 중 먼저 내는 쪽이 기세를 전부 써.</p>
+      <p>✦ 지평선 가르기 · 피해 7 → 17<br>✦ 성문 받치기 · 방어 6 → 14</p>
+      <p>Lv.2 모래 장막 · Lv.3 황금 군기<br>Lv.5 선봉 · Lv.10 마지막 이야기<br>첫 승리 기념 화보 「관문의 종소리」</p>
+      <button class="btn gold block" data-act="kaTrial">창술 한 턴 체험</button><button class="btn block" data-act="previewDeck" data-id="kaira">시작 덱 미리 보기</button></div>`);
+    },
     lockedCard(d) { const c = D.CARDS[d.id]; if (c.mastery) { const t = D.MASTERY.track(c.mastery).find(x => x.id === d.id); toast(`🔒 ${esc(D.HEROINES[c.mastery].name)} 레벨 ${t.lv}에서 보상 풀에 추가돼.`); return; } toast(c.unlock ? `🔒 업적 「${esc(D.ACHIEVEMENTS[c.unlock].name)}」: ${esc(D.ACHIEVEMENTS[c.unlock].desc)}` : '아직 만나지 못한 카드야. 보상·상점에서 찾아봐.'); },
     lockedRelic() { toast('아직 찾지 못한 유물이야.'); },
     lockedEnemy() { toast('아직 만나지 못한 적이야.'); },
@@ -7100,6 +7220,7 @@ window.BD_ARTMAP = {
     abandonYes() { ui.modal = null; ui.modalStack = []; run.over = true; run.won = false; run.screen = 'gameover'; run.combat = null; saveRun(); render(); },
     deck() { openModal(deckModal(run.deck, '내 덱')); },
     relic(d) { const r = D.RELICS[d.id]; toast(`${r.icon} <b>${esc(r.name)}</b>${r.boss ? ' 👑' : ''}<br>${esc(r.desc)}`); },
+    kaHelp(){toast('기세는 턴이 지나도 유지돼. 3일 때 돌파 카드를 내면 전부 소모해 추가 효과를 얻어.')},
     mechInfo(d) { toast(d.k === 'moon' ? '🌙 <b>달의 위상</b><br>카드를 낼 때마다 🌒초승→🌓반달→🌕보름→🌑그믐 순으로 1칸. 카드 오른쪽 위 달이 지금 위상과 같으면 추가 효과. 그믐→초승으로 넘어가면 한 바퀴.' : '🪆 <b>인형</b> (최대 3체)<br>적의 공격은 방어도 → 맨 앞 인형 → 체력 순으로 받아. 턴 종료 시 인형마다 무작위 적을 공격. 3체일 때 더 세우면 맨 앞 인형 체력이 늘어.', 4200); },
     status(d) { const s = D.STATUS[d.s]; toast(`${s.icon} <b>${esc(s.name)}</b> ${s.flag ? '' : d.v}<br>${esc(s.desc(+d.v))}`); },
     cardInfo(d) { openModal(cardDetail({ id: d.id, up: d.up === '1' }), true); },

@@ -472,3 +472,10 @@ h2.upname { color: var(--green); }
 .topbar.tight .tb { padding: 0 2px; }
 .topbar.wrap { flex-wrap: wrap; row-gap: 2px; }
 .topbar.wrap .tbr { margin-left: auto; }
+.ka-quest{display:flex;align-items:center;gap:12px;padding:0 12px 0 0;width:100%;max-width:480px;overflow:hidden;text-align:left;background:linear-gradient(115deg,#512c3a,#281828);border:1px solid #ac7350;border-radius:14px;color:#ffe8ce;cursor:pointer;margin:4px auto;flex-shrink:0}
+.ka-quest img{width:72px;height:92px;object-fit:cover;object-position:center 14%}
+.ka-quest span{display:block;font:13px/1.55 system-ui;word-break:keep-all}
+.ka-quest b,.ka-intro b,.ka-meter{color:#ffd084}
+.ka-quest b{font-size:15px}.ka-quest small{font-size:12px;color:#efd1b1}
+.ka-intro{line-height:1.55;word-break:keep-all}.ka-intro img{float:right;width:36%;max-width:140px;border-radius:10px;margin:0 0 10px 12px}
+.ka-meter{font-size:14px;font-weight:bold;letter-spacing:.025em}

@@ -183,7 +183,7 @@
     return { kind: 'card', type: d.type, c1: col[0], c2: d.rarity === 'legend' ? '#2a0a00' : col[1], woman: !!h, hair: h ? (HAIR[d.hero] != null ? HAIR[d.hero] : A.hash(d.hero) % 4) : 0, glyph: d.icon || '✦', fallback: null };
   }
   function galleryInfo(gid, extra) {
-    const g = D.GALLERY[gid];
+    const g = D.GALLERY[gid] || {};
     if (g.hero) return heroInfo(g.hero, 'gallery', extra);
     if (g.enemy) return enemyInfo(g.enemy, Object.assign({ kind: 'gallery' }, extra));
     return Object.assign({ kind: 'gallery', party: gid === 'g_party', c1: '#ff9ec7', c2: '#1a0b2a', glyph: '✨' }, extra || {});
@@ -293,12 +293,13 @@
         if (s.pack && !E.ownsPack(meta, s.pack)) return artBox('hero:' + id, heroInfo(id, 'hero'), 'th shopwait', { eager: true, act: 'store' });
         return E.heroUnlocked(meta, id)
           ? heroArt(id, 'th', { eager: true })
-          : `<div class="artbox th locked" data-act="lockedHero">${A.html('hero:' + id, heroInfo(id, 'hero', { silhouette: true }))}<span class="lockq">?</span></div>`;
+          : `<div class="artbox th locked" data-act="lockedHero" data-id="${id}">${A.html('hero:' + id, heroInfo(id, 'hero', { silhouette: true }))}<span class="lockq">?</span></div>`;
       }).join('')}</div>
       <div class="dim small">덱빌딩 로그라이트 · 숲과 밤의 성, 별의 첨탑을 지나 황혼의 여신에게</div>
       <div class="col" style="width:100%;max-width:320px">
         ${ok ? `<button class="btn primary block" data-act="continue">▶ 이어하기 <span class="small">(${esc(D.STARTERS[saved.starter].title)} · ${saved.act < 4 ? saved.act + '막' : '종막'})</span></button>` : ''}
         <button class="btn ${ok ? '' : 'primary'} block" data-act="newGame">⚔️ 새 원정 시작</button>
+        ${kairaQuest()}
         <button class="btn block hero-btn" data-act="heroes">💞 히로인 · 레벨 · 스토리${storyNewCount() ? ` <span class="dot"></span>` : ''}</button>
         <div class="more-row" role="group" aria-label="더 보기">
           <button class="btn mini" data-act="codex"><i>📖</i>도감${newG ? '<span class="dot"></span>' : ''}</button>
@@ -314,6 +315,13 @@
     </div></div>`;
   }
 
+  function kairaQuest(){
+    const ready=E.heroUnlocked(meta,'kaira');
+    return `<button class="ka-quest" data-act="kairaPreview">
+      <img src="img/hero_kaira.webp" alt=""><span><b>${ready?'합류 · 황혼의 창 카이라':'영입 의뢰 · 황혼의 창 카이라'}</b>
+      <span>${ready?'기세를 모아 돌파할 순간을 정해 봐.':'1막 보스 격파 또는 누적 처치 '+Math.min(meta.kills,10)+' / 10'}</span>
+      <small>${ready?'Lv.'+E.heroLevel(meta,'kaira').lv+' · ':''}전투 방식과 성장 보상 보기</small></span></button>`;
+  }
   function renderPick() {
     const asc = Math.min(settings.asc, meta.ascMax);
     const ascRow = meta.ascMax > 0 ? `<div class="panel col asc-panel">
@@ -326,11 +334,12 @@
       : `<div class="small dim center">한 번 클리어하면 🔥승천(난이도 1~10)이 열려.</div>`;
     return `<div class="topbar"><button class="tb" data-act="toTitle" aria-label="뒤로">←</button><span>히로인 선택</span></div>
     <div class="scroll"><div class="col pad">
+      ${kairaQuest()}
       ${dailyHTML()}
       ${ascRow}
-      ${Object.entries(D.STARTERS).map(([id, s]) => {
+      ${Object.entries(D.STARTERS).sort(([a],[b])=>Number(b==='kaira'&&E.heroUnlocked(meta,b))-Number(a==='kaira'&&E.heroUnlocked(meta,a))).map(([id, s]) => {
         const h = D.HEROINES[s.hero], r = D.RELICS[s.relic], wins = meta.heroWins[id] || 0;
-        const storyLocked = s.locked && !(meta.ach && meta.ach.boss_belita);
+        const storyLocked = s.locked && !E.heroUnlocked(meta,id);
         if (storyLocked) return `<div class="panel col lockedpanel"><div class="hero-pick">
             <div class="artbox hp locked">${A.html('hero:' + id, heroInfo(id, 'hero', { silhouette: true }))}<span class="lockq">🔒</span></div>
             <div class="col" style="gap:6px"><h3>??? · ${esc(h.job)}</h3><div class="small">${esc(s.unlockText || '조건을 달성하면 합류해.')}</div></div></div></div>`;
@@ -516,6 +525,10 @@
   // v1.3: 인형(마리엘) · 달 위상(세레나) 표시 — 한 줄짜리라 화면 높이를 거의 안 늘림
   function mechHTML(c) {
     let h = '';
+    if(run.cls==='spear'){
+      const v=c.p.gale||0;
+      h+='<div class="mech ka-meter" data-act="kaHelp">기세 '+'◆'.repeat(v)+'◇'.repeat(3-v)+' · '+(v===3?'돌파 준비':'돌파까지 '+(3-v))+'</div>';
+    }
     if (run.cls === 'moon') {
       const nx = (c.moon + 1) % 4;
       h += `<div class="mech moonrow" data-act="mechInfo" data-k="moon">${[0, 1, 2, 3].map(i => `<span class="mph ${i === c.moon ? 'on' : ''}">${E.MOON_ICON[i]}</span>`).join('')}<span class="small">지금 <b>${E.MOON[c.moon]}</b> → 다음 ${E.MOON[nx]}</span></div>`;
@@ -689,7 +702,7 @@
       ${Object.keys(D.MASTERY.heroes).map(h => {
         const s = D.STARTERS[h], n = storyNewCount(h);
         if (s.pack && !E.ownsPack(meta, s.pack)) return `<button class="list-btn" data-act="store">${heroArt(h, 'hl')}<span style="flex:1;text-align:left">${esc(s.title)}<br><span class="small dim">상점에서 받으면 고를 수 있어. 스토리·추가 카드는 받아도 플레이해야 열려.</span></span></button>`;
-        if (!E.heroUnlocked(meta, h)) return `<div class="list-btn" data-act="lockedHero"><div class="artbox hl locked">${A.html('hero:' + h, heroInfo(h, 'hero', { silhouette: true }))}</div><span style="flex:1">??? · ${esc(D.HEROINES[h].job)}<br><span class="small dim">${esc(s.unlockText)}</span></span></div>`;
+        if (!E.heroUnlocked(meta, h)) return `<div class="list-btn" data-act="lockedHero" data-id="${h}"><div class="artbox hl locked">${A.html('hero:' + h, heroInfo(h, 'hero', { silhouette: true }))}</div><span style="flex:1">??? · ${esc(D.HEROINES[h].job)}<br><span class="small dim">${esc(s.unlockText)}</span></span></div>`;
         return `<button class="list-btn heroline" data-act="profile" data-id="${h}">${heroArt(h, 'hl')}<span style="flex:1;text-align:left">${esc(D.STARTERS[h].title)}${n ? ' <span class="dot"></span>' : ''}<br>${lvMini(h)}</span></button>`;
       }).join('')}
       <button class="btn block primary" data-act="closeModal">닫기</button>`;
@@ -795,10 +808,11 @@
     const newG = (meta.newGallery || []).length;
     return `<div class="scroll"><div class="title-screen">
       <div class="logo" style="font-size:34px">${won ? '원정 성공!' : '원정 실패…'}</div>
-      ${won ? artBox('gallery:g_' + run.starter, galleryInfo('g_' + run.starter), 'endart', { cap: D.GALLERY['g_' + run.starter].title }) : heroArt(s.hero, 'endart')}
-      <div class="bubble">${won ? esc(D.GALLERY['g_' + run.starter].cap) : esc('조금만… 더 갈 수 있었는데. 다음엔 꼭.')}</div>
+      ${won && D.GALLERY['g_' + run.starter] ? artBox('gallery:g_' + run.starter, galleryInfo('g_' + run.starter), 'endart', { cap: D.GALLERY['g_' + run.starter]?.title || s.title }) : heroArt(s.hero, 'endart')}
+      <div class="bubble">${won ? esc(D.GALLERY['g_' + run.starter]?.cap || '함께 밤을 건넜어.') : esc('조금만… 더 갈 수 있었는데. 다음엔 꼭.')}</div>
       ${settings.talk ? `<div class="herosay static"><span class="hs-name">${esc(D.HEROINES[s.hero].name)}</span> ${esc(endLine())}</div>` : ''}
       ${xpPanelHTML()}
+      ${kairaQuest()}
       ${run.dailyResult ? `<div class="panel col daily-res" id="daily-res" style="width:100%;max-width:340px"><b>📅 오늘의 원정 ${esc(run.daily)}</b><div class="small">${run.dailyResult.best ? '오늘 최고 기록 갱신!' : '오늘 최고 기록은 그대로'}${run.dailyResult.xp ? ` · 보너스 경험치 +${run.dailyResult.xp}` : ''}</div></div>` : ''}
       <div class="panel statgrid" style="width:100%;max-width:340px">
         <span>도달</span><b>${won ? '황혼 너머' : `${run.act < 4 ? run.act + '막' : '종막'} ${run.floor}층`}</b>
@@ -903,7 +917,7 @@
     let body = '';
     if (tab === 'cards') {
       const all = Object.values(D.CARDS).filter(c => E.isCollectible(c));
-      const clsTabs = [['all', '전체'], ['sword', '세라'], ['magic', '루나'], ['ninja', '유키'], ['holy', '아리아'], ['puppet', '마리엘'], ['moon', '세레나'], ['lore', '오데트'], ['neutral', '공용'], ['legend', '전설']];
+      const clsTabs = [['all', '전체'], ['sword', '세라'], ['magic', '루나'], ['ninja', '유키'], ['holy', '아리아'], ['puppet', '마리엘'], ['moon', '세레나'], ['lore', '오데트'], ['spear','카이라'], ['neutral', '공용'], ['legend', '전설']];
       const list = all.filter(c => ui.codexCls === 'all' || (ui.codexCls === 'legend' ? c.rarity === 'legend' : c.cls === ui.codexCls && c.rarity !== 'legend'));
       const seenN = all.filter(c => S.cards.has(c.id)).length;
       body = `<div class="small dim">발견 ${seenN} / ${all.length} · 아직 못 본 카드는 실루엣으로 보여</div>
@@ -1195,7 +1209,36 @@
     codexTab(d) { ui.codexTab = d.t; ui.modal = codexHTML(); render(); },
     codexCls(d) { ui.codexCls = d.c; ui.modal = codexHTML(); render(); },
     achv() { openModal(achHTML(false)); },
-    lockedHero() { toast('🔒 ' + esc(D.STARTERS.aria.unlockText)); },
+    lockedHero(d) { if(d.id==='kaira')return H.kairaPreview(); toast('🔒 ' + esc(D.STARTERS.aria.unlockText)); },
+    // 처치·경험치·원정 기록과 완전히 분리된 연습 전투.
+    kaTrial(d){
+      const duel=E.newRun('kaira',308);
+      E.startCombat(duel,['morgana'],'boss');
+      const c=duel.combat, foe=c.enemies[0];
+      c.hand=['ka_strike','ka_guard','ka_break','ka_hold'].map((id,i)=>({id,uid:801+i,up:false}));
+      const hp=foe.hp;
+      E.playCard(duel,801,0);E.playCard(duel,802,0);
+      const used=['803','804'].includes(d.v);
+      if(used)E.playCard(duel,+d.v,0);
+      openModal(`<div class="ka-intro"><h2>창술 체험 · 마지막 1에너지</h2>
+      <p>카이라가 찌르기와 버팀목으로 기세를 모았어. 남은 한 수를 골라 봐.</p>
+      <p><b>기세 ${c.p.gale} / 3　에너지 ${c.energy}</b><br>가한 피해 ${hp-foe.hp}　방어도 ${c.p.block}</p>
+      ${used?`<p>${d.v==='803'?'“멈추면 놓쳐. 지금이야!” 창끝이 적의 갑주를 관통했어.':'“여긴 내가 맡을게.” 카이라가 성문을 받치고 버텼어.'}</p><button class="btn block" data-act="kaTrial">다른 선택 해보기</button>`:
+      `<button class="btn primary block" data-act="kaTrial" data-v="803">지평선 가르기 · 피해 17</button>
+       <button class="btn block" data-act="kaTrial" data-v="804">성문 받치기 · 방어 14</button>`}
+      <p class="small">돌파 시 시작 유물로 방어도 2 추가. 체험은 원정과 영입 기록에 영향을 주지 않아.</p>
+      <button class="btn block" data-act="closeModal">닫기</button></div>`);
+    },
+    kairaPreview(){
+      const ready=E.heroUnlocked(meta,'kaira');
+      openModal(`<div class="ka-intro"><img src="img/hero_kaira.webp" alt="창술사 카이라"><h2>황혼의 창 카이라</h2>
+      <p>“내가 지킬까, 끝낼까? 신호만 줘.”</p>
+      <b>${ready?'합류 완료 · 새 원정에서 선택 가능':'1막 보스 격파 또는 누적 처치 '+Math.min(10,meta.kills)+' / 10'}</b>
+      <p>찌르기와 버팀목으로 기세를 3까지 모아. 손에 남긴 두 장 중 먼저 내는 쪽이 기세를 전부 써.</p>
+      <p>✦ 지평선 가르기 · 피해 7 → 17<br>✦ 성문 받치기 · 방어 6 → 14</p>
+      <p>Lv.2 모래 장막 · Lv.3 황금 군기<br>Lv.5 선봉 · Lv.10 마지막 이야기<br>첫 승리 기념 화보 「관문의 종소리」</p>
+      <button class="btn gold block" data-act="kaTrial">창술 한 턴 체험</button><button class="btn block" data-act="previewDeck" data-id="kaira">시작 덱 미리 보기</button></div>`);
+    },
     lockedCard(d) { const c = D.CARDS[d.id]; if (c.mastery) { const t = D.MASTERY.track(c.mastery).find(x => x.id === d.id); toast(`🔒 ${esc(D.HEROINES[c.mastery].name)} 레벨 ${t.lv}에서 보상 풀에 추가돼.`); return; } toast(c.unlock ? `🔒 업적 「${esc(D.ACHIEVEMENTS[c.unlock].name)}」: ${esc(D.ACHIEVEMENTS[c.unlock].desc)}` : '아직 만나지 못한 카드야. 보상·상점에서 찾아봐.'); },
     lockedRelic() { toast('아직 찾지 못한 유물이야.'); },
     lockedEnemy() { toast('아직 만나지 못한 적이야.'); },
@@ -1234,6 +1277,7 @@
     abandonYes() { ui.modal = null; ui.modalStack = []; run.over = true; run.won = false; run.screen = 'gameover'; run.combat = null; saveRun(); render(); },
     deck() { openModal(deckModal(run.deck, '내 덱')); },
     relic(d) { const r = D.RELICS[d.id]; toast(`${r.icon} <b>${esc(r.name)}</b>${r.boss ? ' 👑' : ''}<br>${esc(r.desc)}`); },
+    kaHelp(){toast('기세는 턴이 지나도 유지돼. 3일 때 돌파 카드를 내면 전부 소모해 추가 효과를 얻어.')},
     mechInfo(d) { toast(d.k === 'moon' ? '🌙 <b>달의 위상</b><br>카드를 낼 때마다 🌒초승→🌓반달→🌕보름→🌑그믐 순으로 1칸. 카드 오른쪽 위 달이 지금 위상과 같으면 추가 효과. 그믐→초승으로 넘어가면 한 바퀴.' : '🪆 <b>인형</b> (최대 3체)<br>적의 공격은 방어도 → 맨 앞 인형 → 체력 순으로 받아. 턴 종료 시 인형마다 무작위 적을 공격. 3체일 때 더 세우면 맨 앞 인형 체력이 늘어.', 4200); },
     status(d) { const s = D.STATUS[d.s]; toast(`${s.icon} <b>${esc(s.name)}</b> ${s.flag ? '' : d.v}<br>${esc(s.desc(+d.v))}`); },
     cardInfo(d) { openModal(cardDetail({ id: d.id, up: d.up === '1' }), true); },
