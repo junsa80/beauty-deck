@@ -1066,6 +1066,10 @@
     let t = 0, enemyPhase = false;
     const sp = settings.fast ? 0.5 : 1;
     for (const f of list) {
+      if (['dmg','heal','block'].includes(f.k) && (f.v||f.blocked)) {
+        const hero=run?.starter;
+        later(()=>prismImpact(whoEl(f.who), f, hero),t);
+      }
       switch (f.k) {
         case 'turn':
           if (f.who === 'e') { enemyPhase = true; banner('적의 턴', t); t += 450 * sp; }
@@ -1410,3 +1414,37 @@
   applySettings();
   render();
 })();
+
+// Combat effects only consume resolved events. No game RNG or input capture.
+function prismImpact(el,f,hero,rose=false){
+ if(!el||typeof matchMedia!=='function'||document.hidden)return;
+ const rect=(el.querySelector('.eportrait,.pportrait,.avatar,.photo,.art')||el).getBoundingClientRect();
+ const guard=f.k==='block'||(f.blocked&&!f.v),heal=f.k==='heal',hurt=f.who==='p'&&!guard&&!heal;
+ const tint=guard?'#59ddff':heal?'#6affb7':f.poison?'#abff58':hurt?'#ff5368':
+ ({kaira:'#ffbc49',sera:'#ff6242',luna:'#ad8aff',yuki:'#6aeaff',aria:'#fff4a8',mariel:'#ff88bc',serena:'#76bdff',odette:'#cb8aff',bell:'#89eeff'})[hero]||'#ff82ab';
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ if(reduced&&!rose)return;
+ const layer=document.createElement('div');
+ layer.className='prism-impact';
+ layer.style.cssText='position:fixed;z-index:210;pointer-events:none;width:0;height:0;left:'+(rect.left+rect.width/2)+'px;top:'+(rect.top+rect.height*.49)+'px;color:'+tint;
+ const part=(style,frames,ms,delay=0)=>{
+  const p=document.createElement('i');p.style.cssText='position:absolute;display:block;box-sizing:border-box;'+style;layer.append(p);
+  if(p.animate)p.animate(frames,{duration:ms,delay,fill:'both',easing:'cubic-bezier(.14,.66,.28,1)'});
+  return p;
+ };
+ if(rose)part('width:94px;left:-47px;top:-18px;text-align:center;font:900 28px Georgia;color:white;text-shadow:0 2px 3px #100719,0 0 8px '+tint,[{opacity:1},{opacity:1,offset:.7},{transform:reduced?'none':'translateY(-42px)',opacity:0}],810).textContent=guard?(f.k==='block'?'◆ +'+f.v:'방어'): (heal?'+':'−')+f.v;
+ if(!reduced){
+ const glow='box-shadow:0 0 7px currentColor,0 0 18px currentColor;';
+ const ring=guard?'polygon(50% 0,95% 18%,89% 68%,50% 100%,11% 68%,5% 18%)':'none';
+ part('left:-58px;top:-58px;width:116px;height:116px;border:2px solid currentColor;border-radius:50%;background:radial-gradient(transparent 35%,currentColor);clip-path:'+ring+';'+glow,[{transform:'scale(.16)',opacity:1},{transform:'scale('+(guard?1:1.55)+')',opacity:0}],490);
+ if(!guard&&!heal&&!f.poison){
+ const angles=hero==='kaira'?[-16]:hero==='yuki'?[-54,-36,-18]:rose?[-45,45]:[-38,53];
+ angles.forEach((a,i)=>part('width:240px;height:6px;left:-120px;top:-3px;border-radius:100%;background:white;'+glow,[{transform:'rotate('+a+'deg) translateX(-65px) scaleX(.03)'},{opacity:1,offset:.4},{transform:'rotate('+a+'deg) translateX(45px) scaleY(.1)',opacity:0}],330,i*57));
+ }
+ for(let i=0;i<14;i++){
+ const a=i*137.5,d=44+i%5*16;
+ part('width:'+(rose?7:3)+'px;height:'+(rose?11:15)+'px;background:linear-gradient(white,currentColor);border-radius:'+(rose?'90% 0':'50%')+';'+glow,[{transform:'rotate('+a+'deg) translateY(-10px)'},{opacity:1,offset:.45},{transform:'rotate('+a+'deg) translateY(-'+d+'px) scale(.1)',opacity:0}],380+i%4*72);
+ }
+ }
+ document.body.append(layer);setTimeout(()=>layer.remove(),900);
+}

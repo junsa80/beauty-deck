@@ -448,7 +448,7 @@ h2.upname { color: var(--green); }
 /* Clip the covered right strip of each overlapped card so its border/::before cannot bleed under the next card */
 .hand .card:not(:last-child):not(.sel) {
   border-right-width: 0;
-  clip-path: inset(0 calc(100% + var(--ov, 0px) - 1px) 0 0 round 12px);
+  clip-path: inset(0 max(0px,calc(-1 * var(--ov, 0px) - 1px)) 0 0 round 12px);
 }
 .hand .card:not(:last-child):not(.sel)::before { border-right: 0; right: 0; }
 .hand .card.sel { overflow: visible; clip-path: none; }
@@ -479,3 +479,27 @@ h2.upname { color: var(--green); }
 .ka-quest b{font-size:15px}.ka-quest small{font-size:12px;color:#efd1b1}
 .ka-intro{line-height:1.55;word-break:keep-all}.ka-intro img{float:right;width:36%;max-width:140px;border-radius:10px;margin:0 0 10px 12px}
 .ka-meter{font-size:14px;font-weight:bold;letter-spacing:.025em}
+#app .screen.scr-combat{background:linear-gradient(180deg,#100b21aa,#1b0c3210 30%,#10091c 86%),url('img/moon-stage.webp') center top/cover}
+#app .battle{background:linear-gradient(0deg,#0b091ee6,transparent 45%)}
+.battle .enemy .eportrait{border:2px solid #ffc978;border-radius:52% 52% 13px 13px / 33% 33% 13px 13px;box-shadow:0 0 0 3px #371934,0 0 0 4px #f4bc7288,0 8px 26px #10041b}
+.battle .enemy .intent{z-index:2;background:#200c21ed;border:1px solid #ffbc89;border-radius:18px;padding:3px 10px}
+.battle .enemy .ename{color:#fff1cf;text-shadow:0 2px 3px #000;background:#140e24d9;border-radius:10px;padding:1px 9px}
+.battle .player{background:linear-gradient(105deg,#432c52ee,#110f23ee);border-block:1px solid #ecbb7866}
+.battle .controls .endturn{background:linear-gradient(160deg,#ffe2a0,#da9252);color:#32162c;text-shadow:none;border:1px solid #ffe4b2}
+.hand .card.sel{box-shadow:0 0 0 2px #fff2c2,0 0 20px #ffb050ab}
+
+.battle .enemies{position:relative;isolation:isolate}
+.battle .enemies:before,.battle .enemies:after{content:"";position:absolute;pointer-events:none;z-index:-1;left:50%;top:48%;width:min(72vw,330px);aspect-ratio:1;border:1px solid #ffe6ad99;outline:1px solid #ffd79966;outline-offset:7px;border-radius:50%;transform:translate(-50%,-50%);box-shadow:inset 0 0 26px #ffc66330,0 0 21px #ffae5230;mask:radial-gradient(circle,transparent 58%,#000 59%)}
+.battle .enemies:after{background:repeating-conic-gradient(#ffe49e99 0 1deg,transparent 1deg 6deg);mask:radial-gradient(circle,transparent 65%,#000 65% 68%,transparent 68%)}
+@media(prefers-reduced-motion:no-preference){
+ .battle .enemies:after{animation:astral 44s linear infinite}
+ .battle .enemy.targetable{animation:lockOn 1.5s ease-in-out infinite alternate}
+ .hand .card.sel .art,.hand .card.selected .art{filter:brightness(1.14) saturate(1.25)}
+}
+@keyframes astral{to{transform:translate(-50%,-50%) rotate(360deg)}}
+@keyframes lockOn{to{box-shadow:0 0 0 2px #fff0ba,0 0 24px #ffac55a1}}
+.battle .energy{border:2px solid #ffe5af;background:radial-gradient(at 36% 24%,#fbfdff,#7dcafb 10%,#3252a7 43%,#201239 75%);box-shadow:0 0 0 2px #46294e,0 0 14px #789cff88;color:white;text-shadow:0 2px 3px #000}
+
+.battle .enemies{overflow:clip;overflow-clip-margin:4px}
+#app .screen.scr-combat{background-size:100% 72%;background-repeat:no-repeat;background-color:#10091c;background-image:linear-gradient(180deg,#100b21aa,#1b0c3210 30%,#10091c 99%),url('img/moon-stage.webp');background-size:100% 72%,auto 72%}
+@media(max-height:680px){#app .battle .enemies{overflow:visible}#app .battle .eportrait{max-height:18dvh}}
