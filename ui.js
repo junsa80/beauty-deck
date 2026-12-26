@@ -449,9 +449,9 @@
     }
     let labels = '';
     for (let f = 0; f < m.floors; f++) labels += `<div class="floorlbl" style="top:${H - 46 - f * FH}px">${f + 1}</div>`;
-    const act = D.ACTS[run.act];
+    const act = D.ACTS[run.act],guide=D.STARTERS[run.starter].hero;
     return `${topBar()}
-      <div class="actbar" style="background:linear-gradient(90deg,${act.bg[0]},${act.bg[1]})"><b>${esc(act.name)}</b><span class="small dim">보스: ${bossId ? esc(D.ENEMIES[bossId].name) : '?'}</span></div>
+      <div class="actbar" style="background:linear-gradient(90deg,${act.bg[0]},${act.bg[1]})"><div class="guidePortrait">${A.html('hero:'+guide,heroInfo(guide,'hero'))}</div><b>${esc(D.HEROINES[guide].name)}<br>${esc(act.name)}</b><span class="small dim">보스: ${bossId ? esc(D.ENEMIES[bossId].name) : '?'}</span></div>
       <div class="scroll" id="mapscroll"><div class="map" style="width:${W}px;height:${H}px">${labels}<svg width="${W}" height="${H}">${lines}</svg>${nodes}</div></div>
       <div class="legend">${Object.keys(NODE_ICON).map(k => `<span>${NODE_ICON[k]} ${NODE_NAME[k]}</span>`).join('')}</div>`;
   }
@@ -502,7 +502,7 @@
     const net = E.incomingNet(run);
     const tut = !meta.tutorialDone && ui.tut < TUT.length ? `<div class="tutbox tut-${TUT[ui.tut].at}"><div>${TUT[ui.tut].t}</div><div class="row" style="justify-content:flex-end;margin-top:6px"><button class="btn sm ghost" data-act="tutSkip">건너뛰기</button><button class="btn sm primary" data-act="tutNext">${ui.tut === TUT.length - 1 ? '알겠어!' : '다음 ▶'} <span class="small">${ui.tut + 1}/${TUT.length}</span></button></div></div>` : '';
     return `${topBar()}
-    <div class="battle" data-act="bg" style="--actbg:${D.ACTS[run.act].bg[0]}">
+    ${tut}<div class="battle" data-act="bg" style="--actbg:${D.ACTS[run.act].bg[0]}">
       <div class="enemies n${c.enemies.length}">${enemies}</div>
       <div class="player" data-who="p">
         <div class="pportrait ${pskin ? pskin.cls : ''}" data-act="viewArt" data-key="hero:${sid}" data-info="${esc(JSON.stringify(heroInfo(sid, 'hero')))}" data-cap="${esc(h.name)}">${A.html('hero:' + sid, heroInfo(sid, 'hero'))}</div>
@@ -517,8 +517,8 @@
         ${c.exh.length ? `<button class="pilebtn" data-act="pile" data-w="exh" style="min-width:40px" aria-label="소멸">🔥${c.exh.length}</button>` : ''}
         <button class="endturn ${noMore ? 'glow' : ''}" data-act="endTurn">턴 종료</button>
       </div>
-      ${tut}
     </div>
+    ${sel?'<div class="inspectHand"><b>'+esc(selDef.name)+'</b> · '+E.describe(selDef,{p:P,fn:sel.fn||0,allies:c.allies.length})+'</div>':''}
     <div class="hand ${ui.deal ? 'deal' : ''}" id="hand">${c.hand.map((cd, i) => cardHTML(cd, { act: 'card', data: { uid: cd.uid }, ctx: { p: P }, cls: (cd.uid === ui.sel ? 'sel ' : '') + (E.canPlay(run, cd) ? 'playable' : 'unplayable') }).replace('<div class="card', `<div style="--i:${i}" class="card`)).join('')}</div>
 `;
   }
@@ -1068,7 +1068,7 @@
     for (const f of list) {
       if (['dmg','heal','block'].includes(f.k) && (f.v||f.blocked)) {
         const hero=run?.starter;
-        later(()=>prismImpact(whoEl(f.who), f, hero),t);
+        later(()=>{const face=app.querySelector('.pportrait');if(!reduced()&&face?.animate&&f.k==='dmg'&&f.v>0)face.animate(f.who==='p'?[{transform:'translateX(-6px)',filter:'brightness(1.9)'},{transform:'none'}]:[{transform:'none'},{transform:'translate(12px,-12px) rotate(5deg)'},{transform:'none'}],{duration:330});if(!reduced())prismImpact(whoEl(f.who),f,hero)},t);
       }
       switch (f.k) {
         case 'turn':
