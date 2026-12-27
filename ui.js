@@ -264,6 +264,7 @@
     if (over()) t.classList.add('wrap');
   }
   function render() {
+    if(run?.screen!=='map')document.querySelectorAll('#toast .mapOnly').forEach(t=>t.remove());
     let html, scr;
     if (!run) { scr = ui.view; const pages = { pick: renderPick, title: renderTitle, store: renderStore }; html = (pages[scr] || renderTitle)(); }
     else {
@@ -1132,7 +1133,7 @@
     else run = E.newRun(id, null, Object.assign(E.runOptions(meta, id, settings.loadout[id]), { asc }));
     ui.sel = null; ui.modal = null; ui.modalStack = []; ui.deadShown = new Set(); ui.runAch = []; ui.tut = 0;
     saveRun(); render();
-    if (!meta.runs) setTimeout(() => toast('지도에서 빛나는 칸을 골라 출발해!'), 300);
+    if (!meta.runs) setTimeout(() => { if(run?.screen==='map'){toast('지도에서 빛나는 칸을 골라 출발해!'); document.querySelector('#toast .toast:last-child')?.classList.add('mapOnly');} }, 300);
   }
 
   // ───────── 입력 ─────────
