@@ -949,7 +949,7 @@
 
   GALLERY.g_kaira={title:'관문의 종소리',hero:'kaira',how:'카이라로 클리어',cap:'세 번 울리면, 모두 돌아왔다는 뜻이야.'};
   const DATA = { MASTERY, LINES, HEROINES, STATUS, ARCH, CLASS_ARCH, CARDS, STARTERS, ACTS, ENEMIES, ENCOUNTERS, RELICS, POTIONS, EVENTS, ACHIEVEMENTS, GALLERY, ASCENSION, ART, SHOP,
-    TITLE: '미녀 덱: 밤의 여왕', VERSION: '1.6.2' };
+    TITLE: '미녀 덱: 밤의 여왕', VERSION: '1.6.3' };
   root.BD_DATA = DATA;
   if (typeof module !== 'undefined' && module.exports) module.exports = DATA;
 })(typeof window !== 'undefined' ? window : globalThis);
